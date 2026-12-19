@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AniBT Plus｜追番与字幕组筛选
 // @namespace    local.anibt.recent-updates
-// @version      1.6.0
+// @version      1.6.1
 // @description  在 AniBT 封面查看近期更新和简繁字幕，一键打开中文字幕面板。免登录按字幕组筛选资源，支持关键词多选与批量复制磁力。
 // @author       大好
 // @homepageURL  https://github.com/dahaox3/AniBT-Plus
@@ -18,7 +18,7 @@
 
 (() => {
   'use strict';
-  if (document.querySelector('style[data-anibt-recent-version="1.6.0"]')) return;
+  if (document.querySelector('style[data-anibt-recent-version="1.6.1"]')) return;
   if (document.querySelector('style[data-anibt-recent-version]')) {
     window.dispatchEvent(new Event('anibt-recent-updates:dispose'));
   }
@@ -66,7 +66,7 @@
   let batchPromise;
 
   const style = document.createElement('style');
-  style.dataset.anibtRecentVersion = '1.6.0';
+  style.dataset.anibtRecentVersion = '1.6.1';
   style.textContent = `
     .anibt-recent-anchor { position:relative !important; }
     .anibt-recent-badge, .anibt-recent-group-badge {
@@ -209,14 +209,35 @@
     .anibt-recent-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); align-content:start; gap:14px; padding:18px; overflow:auto; overscroll-behavior:contain; flex:1; min-height:0; }
     .anibt-recent-grid .anibt-poster-card { height:100%; content-visibility:visible !important; contain-intrinsic-size:none !important; cursor:pointer; }
     .anibt-recent-grid .anibt-poster-img { opacity:1 !important; }
-    .anibt-recent-window[data-preview=true] .anibt-recent-badge { top:32px !important; padding-inline:4px; font-size:11px; }
+    /* 预览只保留封面、更新数和两行番名。宽度不足时横向滚动，文字保持原始字号。 */
+    .anibt-recent-window[data-preview=true] .anibt-recent-badge { top:6px !important; padding-inline:5px; font-size:12px; }
     .anibt-recent-window[data-preview=true] .anibt-recent-grid {
       display:flex; flex-flow:row nowrap; align-items:center; justify-content:safe center;
-      flex:0 0 clamp(110px,calc(100dvh - 570px),250px); max-height:32%; overflow-x:auto; overflow-y:hidden;
-      padding:8px 14px; gap:12px;
+      flex:none; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin;
+      padding:10px 14px; gap:12px;
     }
     .anibt-recent-window[data-preview=true] .anibt-recent-grid > .anibt-poster-card {
-      flex:none; width:100px; height:auto; zoom:var(--recent-strip-zoom,1);
+      flex:none; width:clamp(112px,16.5dvh,144px); height:auto;
+    }
+    .anibt-recent-window[data-preview=true] .anibt-recent-grid :is(.anibt-poster-sticker,.anibt-poster-subtitle,.anibt-poster-foot) {
+      display:none !important;
+    }
+    .anibt-recent-window[data-preview=true] .anibt-poster-titlebox {
+      padding:6px 4px 2px; min-height:0;
+    }
+    .anibt-recent-window[data-preview=true] .anibt-poster-title {
+      font-size:14px; line-height:18px; height:36px;
+    }
+    .anibt-recent-window[data-preview=true] .anibt-recent-window-head { padding-block:8px; }
+    @media (max-height:640px) {
+      .anibt-recent-window[data-preview=true] .anibt-recent-grid > .anibt-poster-card {
+        flex-direction:row; align-items:center; width:216px;
+      }
+      .anibt-recent-window[data-preview=true] .anibt-poster-art { flex:0 0 72px; }
+      .anibt-recent-window[data-preview=true] .anibt-poster-title-link { min-width:0; }
+      .anibt-recent-window[data-preview=true] .anibt-poster-titlebox { padding:4px 8px; }
+      .anibt-recent-window[data-preview=true] .anibt-recent-window-heading p { display:none; }
+      .anibt-recent-window[data-preview=true] .anibt-recent-grid { padding-block:6px; }
     }
     .anibt-recent-empty { grid-column:1/-1; padding:48px 16px; text-align:center; color:var(--ink3,#6e6a78); }
     .anibt-recent-preview-slot { flex:1; min-height:0; margin:0 14px 14px; border-radius:14px; position:relative; }
@@ -404,7 +425,6 @@
         : progress.failed ? '暂未确认符合条件的番剧，部分查询失败，可刷新网页重试。' : '当前页面暂无符合时间条件的中文字幕番剧。';
       panelGrid.append(empty);
     }
-    fitPreviewStrip();
     syncNativePanel();
     if (previewCardToReveal && selectedAnime === previewCardToReveal && panel.dataset.preview === 'true') {
       const card = libraryCards.get(previewCardToReveal);
@@ -1137,20 +1157,9 @@
     finally { if (!ctx.disposed && run === ctx.run) { ctx.busy = false; updateBulkContext(ctx); } }
   }
 
-  function fitPreviewStrip() {
-    if (panel.dataset.preview !== 'true' || panel.hidden) return;
-    const css = getComputedStyle(panelGrid);
-    const available = panelGrid.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - 2;
-    // offsetHeight 是卡片自身的布局高度，不随卡片的 CSS zoom 改变。
-    let tallest = 0;
-    for (const card of libraryCards.values()) tallest = Math.max(tallest, card.offsetHeight);
-    if (available <= 0 || !tallest) return;
-    const zoom = String(Math.min(1, Math.floor(1000 * available / tallest) / 1000));
-    if (panelGrid.style.getPropertyValue('--recent-strip-zoom') !== zoom) panelGrid.style.setProperty('--recent-strip-zoom', zoom);
-  }
-
   function scrollPreviewStrip(event) {
-    if (panel.dataset.preview !== 'true' || event.defaultPrevented || !event.cancelable || event.ctrlKey || event.metaKey) return;
+    if (panel.dataset.preview !== 'true' || panelGrid.scrollWidth <= panelGrid.clientWidth ||
+        event.defaultPrevented || !event.cancelable || event.ctrlKey || event.metaKey) return;
     if (!event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? panelGrid.clientWidth : 1;
     event.preventDefault();
@@ -1284,7 +1293,7 @@
   };
   document.addEventListener('keydown', onPanelKey);
   panelGrid.addEventListener('wheel', scrollPreviewStrip, { passive:false });
-  const previewResize = new ResizeObserver(() => { fitPreviewStrip(); positionNativePanel(); });
+  const previewResize = new ResizeObserver(positionNativePanel);
   previewResize.observe(previewSlot); previewResize.observe(panelGrid);
   const dashboardInterval = setInterval(() => {
     if (document.hidden) return;
