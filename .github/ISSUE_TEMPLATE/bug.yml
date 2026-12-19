@@ -1,0 +1,26 @@
+name: 反馈脚本问题
+description: 报告可复现的界面或功能异常
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请先检查是否有重复启用的旧版脚本。请勿提交登录凭据、订阅地址或私人链接。
+  - type: input
+    id: environment
+    attributes:
+      label: 脚本版本、浏览器和用户脚本管理器
+      placeholder: 例如 1.6.0、Chrome、Tampermonkey
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: 出错页面或番剧名称
+      description: 可填写公开页面地址或番剧名，并注明当时是否登录。
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤、预期结果和实际现象
+      description: 可以拖入已遮挡个人信息的截图。
+    validations:
+      required: true

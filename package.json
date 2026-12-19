@@ -1,0 +1,8 @@
+{
+  "name": "anibt-plus",
+  "version": "1.6.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --check AniBT.user.js && node tests/preview.cjs" },
+  "devDependencies": { "jsdom": "^27.0.0" }
+}
